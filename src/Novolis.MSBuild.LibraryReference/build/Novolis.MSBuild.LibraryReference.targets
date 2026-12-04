@@ -43,10 +43,16 @@
       <_NovolisLrExists>$([System.IO.File]::Exists('%(_NovolisLrNormalizedPath)'))</_NovolisLrExists>
     </LibraryReference>
 
-    <_NovolisLrAsProject Include="@(LibraryReference->WithMetadataValue('_NovolisLrExists', 'True'))" />
+    <!--
+      PreferPackage: CI pack with sibling checkouts must not ProjectReference
+      cross-repo libraries. Packing those ProjectReferences stamps the packer's
+      PackageVersion into the nuspec (e.g. Avalonia 273 → Voice 273 never published).
+    -->
+    <_NovolisLrAsProject Include="@(LibraryReference->WithMetadataValue('_NovolisLrExists', 'True'))" Condition="'$(NovolisLibraryReferencePreferPackage)' != 'true'" />
     <_NovolisLrAsPackage Include="@(LibraryReference->WithMetadataValue('_NovolisLrExists', 'False'))" />
+    <_NovolisLrAsPackage Include="@(LibraryReference->WithMetadataValue('_NovolisLrExists', 'True'))" Condition="'$(NovolisLibraryReferencePreferPackage)' == 'true'" />
 
-    <ProjectReference Include="@(_NovolisLrAsProject->'%(_NovolisLrNormalizedPath)')" />
+    <ProjectReference Include="@(_NovolisLrAsProject->'%(_NovolisLrNormalizedPath)')" Condition="'@(_NovolisLrAsProject)' != ''" />
     <ProjectReference Remove="$(MSBuildProjectFullPath)" />
   </ItemGroup>
 
