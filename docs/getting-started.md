@@ -83,7 +83,7 @@ Install `Novolis.MSBuild.ToolReference` for a published NuGet tool package:
 <ItemGroup>
   <ToolReference Include="Novolis.Solution.Tool"
                 Version="[2026.1.1.90]"
-                ToolPath="tools/net10.0/any/Novolis.Solution.Tool.dll"
+                ToolPath="tools/net11.0/any/Novolis.Solution.Tool.dll"
                 Arguments="--help" />
 </ItemGroup>
 ```

@@ -151,7 +151,7 @@ try {
 
     Write-Host 'ToolReference: native entry point, argument handling, incrementality, and failure'
     Invoke-Dotnet -Arguments @('build', $codeGenTool, '-c', 'Release', '--no-restore') | Out-Null
-    $nativeTool = Join-Path $RepoRoot 'tests\fixtures\CodeGenTool\bin\Release\net10.0\CodeGenTool.exe'
+    $nativeTool = Join-Path $RepoRoot 'tests\fixtures\CodeGenTool\bin\Release\net11.0\CodeGenTool.exe'
     Assert-True (Test-Path $nativeTool) 'ToolReference: expected Windows apphost for native-path test'
     $nativeRoot = Join-Path $tempRoot 'Native Tool'
     New-Item -ItemType Directory -Path $nativeRoot -Force | Out-Null
@@ -223,7 +223,7 @@ try {
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="$packagingProps" />
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <PackageId>Novolis.MSBuild.Packaging.Smoke</PackageId>
     <PackageVersion>1.0.0</PackageVersion>
     <Description>Package Description</Description>
@@ -258,7 +258,7 @@ try {
             $archive.Dispose()
         }
     }
-    Assert-True (Test-Path (Join-Path $packagingFixtureDirectory 'obj\Release\net10.0\PackagingContract.xml')) 'Packaging: XML documentation was not generated'
+    Assert-True (Test-Path (Join-Path $packagingFixtureDirectory 'obj\Release\net11.0\PackagingContract.xml')) 'Packaging: XML documentation was not generated'
 
     Write-Host 'Package contents'
     $packageRoot = Join-Path $tempRoot 'packages'
