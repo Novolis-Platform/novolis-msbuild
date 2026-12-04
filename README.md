@@ -65,7 +65,7 @@ Publishes **`Novolis.MSBuild.LibraryReference`** — an MSBuild props/targets pa
 <ItemGroup>
   <PackageReference Include="Novolis.MSBuild.LibraryReference" PrivateAssets="all" />
   <LibraryReference Include="Novolis.Math.Geometry"
-                    Version="2026.1.*"
+                    Version="2027.0.*"
                     ProjectPath="$(NovolisWorkspaceRoot)novolis-math\src\Novolis.Math.Geometry\Novolis.Math.Geometry.csproj" />
 </ItemGroup>
 ```

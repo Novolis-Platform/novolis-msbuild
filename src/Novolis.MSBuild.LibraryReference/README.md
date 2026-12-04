@@ -12,7 +12,7 @@ Expansion runs at **evaluation time** so `dotnet restore` (including NuGet stati
 
 ## Novolis workspace
 
-`Novolis.Packaging.targets` already imports these props and targets and sets `LibraryReferenceDefaultVersion` to `2026.1.*`. A Novolis repo only adds the item:
+`Novolis.Packaging.targets` already imports these props and targets and sets `LibraryReferenceDefaultVersion` to `2027.0.*`. A Novolis repo only adds the item:
 
 ```xml
 <ItemGroup>
@@ -31,7 +31,7 @@ Do not `PackageReference` this package inside the workspace. Static-graph restor
 </ItemGroup>
 ```
 
-With central package management, add a `PackageVersion` row (for example `2026.1.*`).
+With central package management, add a `PackageVersion` row (for example `2027.0.*`).
 
 ## Usage
 
@@ -39,7 +39,7 @@ With central package management, add a `PackageVersion` row (for example `2026.1
 <ItemGroup>
   <!-- Explicit path: project if the file exists, else package -->
   <LibraryReference Include="Novolis.Math.Geometry"
-                    Version="2026.1.*"
+                    Version="2027.0.*"
                     ProjectPath="$(NovolisWorkspaceRoot)novolis-math\src\Novolis.Math.Geometry\Novolis.Math.Geometry.csproj" />
 
   <!-- Version omitted → $(LibraryReferenceDefaultVersion), default "*" -->
@@ -66,7 +66,7 @@ Optional map (PackageId → path), useful when many consumers share the same che
 | `LibraryReferenceEnabled` | `true` | Kill switch |
 | `LibraryReferenceDefaultVersion` | `*` | Used when item `Version` is omitted (“latest” float) |
 
-Floating versions require NuGet floating versions (Novolis enables `CentralPackageFloatingVersionsEnabled`). Prefer an explicit platform float such as `2026.1.*` for Novolis packages.
+Floating versions require NuGet floating versions (Novolis enables `CentralPackageFloatingVersionsEnabled`). Prefer an explicit platform float such as `2027.0.*` for Novolis packages.
 
 ## CPM vs non-CPM
 

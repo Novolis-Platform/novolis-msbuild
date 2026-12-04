@@ -29,7 +29,7 @@ With central package management, add the package version to
 ```xml
 <ItemGroup>
   <ToolReference Include="Novolis.Solution.Tool"
-                Version="[2026.1.1.90]"
+                Version="[2027.0.0.90]"
                 ToolPath="tools/net11.0/any/Novolis.Solution.Tool.dll"
                 Arguments="--help"
                 Inputs="$(MSBuildProjectFullPath)"

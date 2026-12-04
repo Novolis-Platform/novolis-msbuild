@@ -17,7 +17,7 @@
           Condition="Exists('..\..\..\..\novolis-governance\build\Novolis.ProjectReferenceMode.props')" />
 
   <ItemGroup>
-    <LibraryReference Include="Novolis.MSBuild.LibraryReference" Version="2026.1.*" />
+    <LibraryReference Include="Novolis.MSBuild.LibraryReference" Version="2027.0.*" />
   </ItemGroup>
 
   <Import Project="..\..\..\src\Novolis.MSBuild.LibraryReference\build\Novolis.MSBuild.LibraryReference.targets" />

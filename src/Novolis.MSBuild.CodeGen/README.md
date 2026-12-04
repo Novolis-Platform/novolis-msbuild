@@ -47,7 +47,7 @@ CodeGen item at that reference:
 ```xml
 <ItemGroup>
   <ToolReference Include="Example.Generator"
-                 Version="[2026.1.1.1]"
+                 Version="[2027.0.0.1]"
                  ToolPath="tools/net11.0/any/Example.Generator.dll" />
   <NovolisCodeGen Include="Example">
     <ToolReference>Example.Generator</ToolReference>

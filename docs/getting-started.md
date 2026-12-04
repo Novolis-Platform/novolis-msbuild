@@ -10,15 +10,15 @@ Repos that import `novolis-governance/build/Novolis.Packaging.targets` already e
 </ItemGroup>
 ```
 
-A sibling `.csproj` becomes a `ProjectReference`. A missing checkout becomes a `PackageReference` at `2026.1.*`. Do not also `PackageReference` `Novolis.MSBuild.LibraryReference`; the first static-graph restore would not see the expanded items.
+A sibling `.csproj` becomes a `ProjectReference`. A missing checkout becomes a `PackageReference` at `2027.0.*`. Do not also `PackageReference` `Novolis.MSBuild.LibraryReference`; the first static-graph restore would not see the expanded items.
 
 ## Outside the workspace
 
 1. Ensure `nuget.config` includes nuget.org and GitHub Packages (`Novolis.*`).
-2. Add a central version (`2026.1.*` on the Novolis line):
+2. Add a central version (`2027.0.*` on the Novolis line):
 
 ```xml
-<PackageVersion Include="Novolis.MSBuild.LibraryReference" Version="2026.1.*" />
+<PackageVersion Include="Novolis.MSBuild.LibraryReference" Version="2027.0.*" />
 ```
 
 3. Reference it with `PrivateAssets=all`:
@@ -34,7 +34,7 @@ A sibling `.csproj` becomes a `ProjectReference`. A missing checkout becomes a `
 ```xml
 <ItemGroup>
   <LibraryReference Include="Novolis.Math.Geometry"
-                    Version="2026.1.*"
+                    Version="2027.0.*"
                     ProjectPath="$(NovolisWorkspaceRoot)novolis-math\src\Novolis.Math.Geometry\Novolis.Math.Geometry.csproj" />
 </ItemGroup>
 ```
@@ -82,7 +82,7 @@ Install `Novolis.MSBuild.ToolReference` for a published NuGet tool package:
 ```xml
 <ItemGroup>
   <ToolReference Include="Novolis.Solution.Tool"
-                Version="[2026.1.1.90]"
+                Version="[2027.0.0.90]"
                 ToolPath="tools/net11.0/any/Novolis.Solution.Tool.dll"
                 Arguments="--help" />
 </ItemGroup>

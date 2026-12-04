@@ -15,4 +15,4 @@ Published packages:
 
 See [release policy](https://github.com/Novolis-Platform/novolis-governance/blob/main/docs/release-policy.md).
 
-Consumer float for this package: **`2026.1.*`** (platform line).
+Consumer float for this package: **`2027.0.*`** (platform line).
