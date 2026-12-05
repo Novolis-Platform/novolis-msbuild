@@ -41,65 +41,80 @@ public sealed class ResolveToolReferenceTask : BuildTask
 
         var assets = File.ReadAllText(AssetsFilePath);
         var resolved = new List<ITaskItem>(ToolReferences.Length);
-
         foreach (var toolReference in ToolReferences)
         {
-            var packageId = toolReference.ItemSpec;
-            var relativeToolPath = toolReference.GetMetadata("ToolPath");
-            if (string.IsNullOrWhiteSpace(relativeToolPath))
-            {
-                Log.LogError("ToolReference '{0}' must specify ToolPath relative to its restored package.", packageId);
-                continue;
-            }
-
-            var packageVersion = FindResolvedVersion(assets, packageId);
-            if (packageVersion is null)
-            {
-                Log.LogError(
-                    "ToolReference package '{0}' was not found in '{1}'. Restore the project before running the tool.",
-                    packageId,
-                    AssetsFilePath);
-                continue;
-            }
-
-            var packageRoot = Path.GetFullPath(Path.Combine(
-                NuGetPackageRoot,
-                packageId.ToLowerInvariant(),
-                packageVersion.ToLowerInvariant()));
-            if (!Directory.Exists(packageRoot))
-            {
-                Log.LogError("Restored ToolReference package directory was not found: {0}", packageRoot);
-                continue;
-            }
-
-            var toolPath = Path.GetFullPath(Path.Combine(packageRoot, relativeToolPath));
-            if (!IsWithinDirectory(toolPath, packageRoot))
-            {
-                Log.LogError("ToolReference '{0}' has a ToolPath outside its package: {1}", packageId, relativeToolPath);
-                continue;
-            }
-
-            if (!File.Exists(toolPath))
-            {
-                Log.LogError("ToolReference entry point was not found: {0}", toolPath);
-                continue;
-            }
-
-            var resolvedTool = new TaskItem(toolPath);
-            CopyMetadata(toolReference, resolvedTool, "ToolReferenceId", packageId);
-            CopyMetadata(toolReference, resolvedTool, "Arguments");
-            CopyMetadata(toolReference, resolvedTool, "WorkingDirectory");
-            CopyMetadata(toolReference, resolvedTool, "Inputs");
-            CopyMetadata(toolReference, resolvedTool, "Outputs");
-            CopyMetadata(toolReference, resolvedTool, "RunOnBuild");
-            CopyMetadata(toolReference, resolvedTool, "RunOnPack");
-            CopyMetadata(toolReference, resolvedTool, "TimeoutMilliseconds");
-            CopyMetadata(toolReference, resolvedTool, "VerifyArguments");
-            resolved.Add(resolvedTool);
+            var tool = TryResolve(assets, toolReference);
+            if (tool is not null)
+                resolved.Add(tool);
         }
 
         ResolvedTools = resolved.ToArray();
         return !Log.HasLoggedErrors;
+    }
+
+    private ITaskItem? TryResolve(string assets, ITaskItem toolReference)
+    {
+        var packageId = toolReference.ItemSpec;
+        var relativeToolPath = toolReference.GetMetadata("ToolPath");
+        if (string.IsNullOrWhiteSpace(relativeToolPath))
+        {
+            Log.LogError("ToolReference '{0}' must specify ToolPath relative to its restored package.", packageId);
+            return null;
+        }
+
+        var toolPath = LocateTool(assets, packageId, relativeToolPath);
+        if (toolPath is null)
+            return null;
+
+        var resolvedTool = new TaskItem(toolPath);
+        CopyMetadata(toolReference, resolvedTool, "ToolReferenceId", packageId);
+        CopyMetadata(toolReference, resolvedTool, "Arguments");
+        CopyMetadata(toolReference, resolvedTool, "WorkingDirectory");
+        CopyMetadata(toolReference, resolvedTool, "Inputs");
+        CopyMetadata(toolReference, resolvedTool, "Outputs");
+        CopyMetadata(toolReference, resolvedTool, "RunOnBuild");
+        CopyMetadata(toolReference, resolvedTool, "RunOnPack");
+        CopyMetadata(toolReference, resolvedTool, "TimeoutMilliseconds");
+        CopyMetadata(toolReference, resolvedTool, "VerifyArguments");
+        return resolvedTool;
+    }
+
+    private string? LocateTool(string assets, string packageId, string relativeToolPath)
+    {
+        var packageVersion = FindResolvedVersion(assets, packageId);
+        if (packageVersion is null)
+        {
+            Log.LogError(
+                "ToolReference package '{0}' was not found in '{1}'. Restore the project before running the tool.",
+                packageId,
+                AssetsFilePath);
+            return null;
+        }
+
+        var packageRoot = Path.GetFullPath(Path.Combine(
+            NuGetPackageRoot,
+            packageId.ToLowerInvariant(),
+            packageVersion.ToLowerInvariant()));
+        if (!Directory.Exists(packageRoot))
+        {
+            Log.LogError("Restored ToolReference package directory was not found: {0}", packageRoot);
+            return null;
+        }
+
+        var toolPath = Path.GetFullPath(Path.Combine(packageRoot, relativeToolPath));
+        if (!IsWithinDirectory(toolPath, packageRoot))
+        {
+            Log.LogError("ToolReference '{0}' has a ToolPath outside its package: {1}", packageId, relativeToolPath);
+            return null;
+        }
+
+        if (!File.Exists(toolPath))
+        {
+            Log.LogError("ToolReference entry point was not found: {0}", toolPath);
+            return null;
+        }
+
+        return toolPath;
     }
 
     private static string? FindResolvedVersion(string assets, string packageId)

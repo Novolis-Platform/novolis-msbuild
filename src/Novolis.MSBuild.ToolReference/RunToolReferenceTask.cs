@@ -43,25 +43,32 @@ public sealed class RunToolReferenceTask : BuildTask, ICancelableTask
         var workingDirectory = string.IsNullOrWhiteSpace(WorkingDirectory)
             ? Path.GetDirectoryName(ToolPath) ?? Environment.CurrentDirectory
             : WorkingDirectory;
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = IsManagedAssembly(ToolPath) ? "dotnet" : ToolPath,
-            Arguments = IsManagedAssembly(ToolPath)
-                ? QuoteArgument(ToolPath) + AddLeadingArguments(Arguments)
-                : Arguments,
-            WorkingDirectory = workingDirectory,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-
         if (IsUpToDate(Inputs, Outputs, workingDirectory))
         {
             Log.LogMessage(MessageImportance.Low, "ToolReference is up to date: {0}", ToolPath);
             return true;
         }
 
+        return RunProcess(CreateStartInfo(workingDirectory));
+    }
+
+    private ProcessStartInfo CreateStartInfo(string workingDirectory)
+    {
+        var managed = IsManagedAssembly(ToolPath);
+        return new ProcessStartInfo
+        {
+            FileName = managed ? "dotnet" : ToolPath,
+            Arguments = managed ? QuoteArgument(ToolPath) + AddLeadingArguments(Arguments) : Arguments,
+            WorkingDirectory = workingDirectory,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+    }
+
+    private bool RunProcess(ProcessStartInfo startInfo)
+    {
         using var process = new Process { StartInfo = startInfo };
         lock (_processGate)
         {
@@ -71,63 +78,11 @@ public sealed class RunToolReferenceTask : BuildTask, ICancelableTask
 
         try
         {
-            if (!process.Start())
-            {
-                Log.LogError("Failed to start ToolReference: {0}", ToolPath);
-                return false;
-            }
-
-            var standardOutput = process.StandardOutput.ReadToEndAsync();
-            var standardError = process.StandardError.ReadToEndAsync();
-            var timeout = TimeoutMilliseconds > 0 ? TimeoutMilliseconds : -1;
-            if (!process.WaitForExit(timeout))
-            {
-                try
-                {
-                    process.Kill();
-                }
-                catch (InvalidOperationException)
-                {
-                }
-
-                Log.LogError(
-                    "ToolReference timed out after {0} ms: {1}",
-                    TimeoutMilliseconds,
-                    ToolPath);
-                return false;
-            }
-
-            System.Threading.Tasks.Task.WaitAll(standardOutput, standardError);
-            LogOutput(standardOutput.Result, MessageImportance.High);
-            LogOutput(standardError.Result, MessageImportance.High);
-
-            if (_cancelRequested)
-            {
-                Log.LogMessage(MessageImportance.High, "ToolReference canceled: {0}", ToolPath);
-                return false;
-            }
-
-            if (process.ExitCode != 0)
-            {
-                Log.LogError(
-                    "ToolReference exited with code {0}: {1}",
-                    process.ExitCode,
-                    ToolPath);
-                return false;
-            }
-
-            return true;
+            return StartAndWait(process);
         }
         catch (Exception ex)
         {
-            if (_cancelRequested)
-            {
-                Log.LogMessage(MessageImportance.High, "ToolReference canceled: {0}", ToolPath);
-                return false;
-            }
-
-            Log.LogErrorFromException(ex, showStackTrace: false, showDetail: true, file: ToolPath);
-            return false;
+            return LogRunFailure(ex);
         }
         finally
         {
@@ -136,6 +91,72 @@ public sealed class RunToolReferenceTask : BuildTask, ICancelableTask
                 _runningProcess = null;
             }
         }
+    }
+
+    private bool StartAndWait(Process process)
+    {
+        if (!process.Start())
+        {
+            Log.LogError("Failed to start ToolReference: {0}", ToolPath);
+            return false;
+        }
+
+        var standardOutput = process.StandardOutput.ReadToEndAsync();
+        var standardError = process.StandardError.ReadToEndAsync();
+        if (!WaitForExit(process))
+            return false;
+
+        System.Threading.Tasks.Task.WaitAll(standardOutput, standardError);
+        LogOutput(standardOutput.Result, MessageImportance.High);
+        LogOutput(standardError.Result, MessageImportance.High);
+        return LogExit(process);
+    }
+
+    private bool WaitForExit(Process process)
+    {
+        var timeout = TimeoutMilliseconds > 0 ? TimeoutMilliseconds : -1;
+        if (process.WaitForExit(timeout))
+            return true;
+
+        try
+        {
+            process.Kill();
+        }
+        catch (InvalidOperationException)
+        {
+        }
+
+        Log.LogError("ToolReference timed out after {0} ms: {1}", TimeoutMilliseconds, ToolPath);
+        return false;
+    }
+
+    private bool LogExit(Process process)
+    {
+        if (_cancelRequested)
+        {
+            Log.LogMessage(MessageImportance.High, "ToolReference canceled: {0}", ToolPath);
+            return false;
+        }
+
+        if (process.ExitCode != 0)
+        {
+            Log.LogError("ToolReference exited with code {0}: {1}", process.ExitCode, ToolPath);
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool LogRunFailure(Exception ex)
+    {
+        if (_cancelRequested)
+        {
+            Log.LogMessage(MessageImportance.High, "ToolReference canceled: {0}", ToolPath);
+            return false;
+        }
+
+        Log.LogErrorFromException(ex, showStackTrace: false, showDetail: true, file: ToolPath);
+        return false;
     }
 
     /// <summary>Requests cancellation of the running tool process.</summary>
